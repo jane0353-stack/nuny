@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🐹 나의 햄스터 집</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin:0; padding:0; background:#f9f6f1; min-height:100vh; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif; }
+    body { display:flex; justify-content:center; padding:16px 12px 40px; }
+    .wrap { display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; max-width:420px; }
+
+    /* 이름 */
+    .name-area { display:flex; align-items:center; justify-content:center; width:100%; }
+    .name-display { font-size:clamp(15px,4.5vw,18px); font-weight:500; color:#1a1a1a; cursor:pointer; display:flex; align-items:center; gap:6px; justify-content:center; text-align:center; padding:8px 12px; border-radius:8px; -webkit-tap-highlight-color:transparent; }
+    .name-display:active { background:#ede8e0; }
+    .name-display .edit-hint { font-size:11px; color:#bbb; font-weight:400; }
+    .name-input-row { display:flex; gap:6px; width:100%; }
+    #name-input { flex:1; border:1px solid #D4A96A; border-radius:8px; padding:10px 12px; font-size:16px; font-family:inherit; color:#1a1a1a; background:#fff; outline:none; -webkit-appearance:none; }
+    #name-input:focus { border-color:#B87830; box-shadow:0 0 0 2px rgba(184,120,48,.18); }
+    .name-err { font-size:11px; color:#E04B4A; margin-top:4px; }
+    .name-confirm-btn { border:0.5px solid #D4A96A; background:#E8C888; border-radius:8px; padding:10px 16px; cursor:pointer; font-size:14px; font-family:inherit; color:#7A4A10; white-space:nowrap; min-height:44px; -webkit-tap-highlight-color:transparent; }
+    .name-confirm-btn:active { background:#D4A96A; color:white; }
+    .subtitle { font-size:13px; color:#999; margin:-4px 0 0; text-align:center; }
+
+    /* 코인 바 */
+    .coin-bar { display:flex; align-items:center; justify-content:space-between; width:100%; background:#fff8ee; border:1px solid #F0D080; border-radius:10px; padding:8px 14px; }
+    .coin-left { display:flex; align-items:center; gap:6px; }
+    .coin-icon { font-size:18px; line-height:1; }
+    .coin-count { font-size:16px; font-weight:600; color:#B87010; }
+    .coin-label { font-size:11px; color:#C09040; }
+    .shop-open-btn { border:0.5px solid #D4A96A; background:#E8C888; border-radius:8px; padding:8px 14px; cursor:pointer; font-size:13px; font-family:inherit; color:#7A4A10; font-weight:500; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+    .shop-open-btn:active { background:#D4A96A; color:white; }
+
+    /* 씬 */
+    .scene-wrapper { width:100%; display:flex; justify-content:center; }
+    .scene { position:relative; width:360px; height:240px; flex-shrink:0; transform-origin:top center; }
+    #dark-overlay { position:absolute; inset:0; border-radius:14px; background:rgba(10,10,40,0); pointer-events:none; transition:background 1.2s ease; z-index:10; }
+    #dark-overlay.on { background:rgba(10,10,40,.62); }
+    #sleep-deco { position:absolute; inset:0; pointer-events:none; z-index:11; opacity:0; transition:opacity 1.2s ease; }
+    #sleep-deco.on { opacity:1; }
+
+    /* 레벨업 팝업 */
+    #levelup-popup { position:absolute; top:50%; left:50%; transform:translate(-50%,-60%) scale(0); background:#fff; border:2px solid #F0C030; border-radius:14px; padding:14px 24px; text-align:center; z-index:30; pointer-events:none; transition:transform .35s cubic-bezier(.34,1.56,.64,1), opacity .3s; opacity:0; white-space:nowrap; }
+    #levelup-popup.show { transform:translate(-50%,-60%) scale(1); opacity:1; }
+    #levelup-popup .lv-title { font-size:13px; color:#888; }
+    #levelup-popup .lv-name  { font-size:18px; font-weight:600; color:#C07010; }
+
+    /* 코인 획득 팝업 */
+    .coin-pop { position:absolute; pointer-events:none; font-size:13px; font-weight:600; color:#C09010; animation:coinPop 1.2s ease forwards; z-index:20; }
+    @keyframes coinPop { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-50px) scale(1.2)} }
+
+    /* 스탯 */
+    .stats { display:flex; gap:8px; width:100%; }
+    .sc { flex:1; background:#f2ede6; border-radius:8px; padding:10px 6px; text-align:center; }
+    .sl { font-size:10px; color:#888; margin-bottom:3px; }
+    .sv { font-size:clamp(16px,4.5vw,19px); font-weight:500; color:#1a1a1a; }
+
+    /* 게이지 */
+    .bar-wrap { width:100%; }
+    .bl { font-size:12px; color:#777; margin-bottom:5px; display:flex; justify-content:space-between; align-items:center; }
+    .bb { background:#e8e2d8; border-radius:20px; height:10px; overflow:hidden; }
+    .bf { height:100%; border-radius:20px; transition:width .5s ease; }
+    .growth-bar-wrap { width:100%; background:#fff8ee; border:1px solid #F0D080; border-radius:10px; padding:8px 12px; }
+    .growth-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .lv-badge { font-size:13px; font-weight:600; color:#B87010; }
+    .growth-pct { font-size:12px; color:#C09030; font-weight:500; }
+    .growth-bb { background:#EDD9A0; border-radius:20px; height:12px; overflow:hidden; }
+    .growth-bf { height:100%; border-radius:20px; transition:width .6s ease; background:linear-gradient(90deg,#F0C030,#E08010); }
+
+    /* 버튼 */
+    .btns { display:flex; gap:8px; justify-content:center; width:100%; flex-wrap:wrap; }
+    .fbtn { border:0.5px solid #ccc; background:#fff; border-radius:10px; padding:11px 14px; cursor:pointer; font-size:clamp(12px,3.5vw,14px); font-family:inherit; color:#1a1a1a; transition:background .15s; min-height:46px; flex:1; min-width:80px; max-width:140px; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+    .fbtn:active { background:#ede8e0; transform:scale(.97); }
+    .fbtn:disabled { opacity:.35; cursor:not-allowed; }
+    .run-btn   { border-color:#7DC26E; color:#3B6D11; }
+    .run-btn.active   { background:#7DC26E; color:white; border-color:#5A9E50; }
+    .sleep-btn { border-color:#87CEEB; color:#185FA5; }
+    .sleep-btn.active { background:#4A80C0; color:white; border-color:#2B4BA0; position:relative; z-index:20; }
+    .msg { font-size:clamp(12px,3.5vw,13px); color:#888; min-height:20px; text-align:center; width:100%; }
+
+    /* 이펙트 */
+    .sparkle { position:absolute; pointer-events:none; font-size:15px; animation:floatUp 1s ease forwards; z-index:12; }
+    .zzz     { position:absolute; pointer-events:none; color:#9BB8E8; font-weight:500; animation:floatUpZ 2.2s ease forwards; z-index:15; }
+    @keyframes floatUp  { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-55px) scale(1.3)} }
+    @keyframes floatUpZ { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-52px) scale(1.7)} }
+    @keyframes idle    { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+    @keyframes munch   { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(.88)} }
+    @keyframes happy   { 0%{transform:rotate(-10deg)} 50%{transform:rotate(10deg)} 100%{transform:rotate(0)} }
+    @keyframes run     { 0%,100%{transform:translateY(0)} 30%{transform:translateY(-7px)} 70%{transform:translateY(-3px)} }
+    @keyframes breathe { 0%,100%{transform:translateY(0)} 50%{transform:translateY(2px)} }
+    @keyframes wheelSpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+    @keyframes twinkle { 0%,100%{opacity:.7} 50%{opacity:1} }
+
+    .hamsv { position:absolute; transition:left .55s cubic-bezier(.4,0,.2,1), bottom .3s ease, width .7s ease, height .7s ease; z-index:9; }
+    .hamsv.idle-anim { animation:idle 2.4s ease-in-out infinite; }
+    .hamsv.munching  { animation:munch .22s ease-in-out 5; }
+    .hamsv.happy     { animation:happy .3s ease-in-out 3; }
+    .hamsv.running   { animation:run .28s ease-in-out infinite; }
+    .hamsv.sleeping  { animation:breathe 3.5s ease-in-out infinite; z-index:12; }
+    #bowl-svg { z-index:9; }
+    #wheel-g  { transform-box:fill-box; transform-origin:center; }
+    #wheel-g.spinning { animation:wheelSpin .35s linear infinite; }
+
+    /* ── 상점 모달 ── */
+    #shop-overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,.5);
+      z-index:200; display:none; align-items:flex-end;
+      -webkit-tap-highlight-color:transparent;
+    }
+    #shop-overlay.open { display:flex; }
+    #shop-panel {
+      background:#fff8f0; border-radius:22px 22px 0 0;
+      width:100%; padding:20px 16px 44px;
+      max-height:80vh; overflow-y:auto;
+      animation:slideUp .3s ease;
+    }
+    @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+    .shop-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .shop-title  { font-size:17px; font-weight:600; color:#1a1a1a; }
+    .shop-coin-badge { font-size:14px; font-weight:600; color:#B87010; background:#FFF0C0; border-radius:20px; padding:4px 12px; }
+    .shop-close { border:none; background:none; font-size:20px; cursor:pointer; color:#aaa; padding:4px; }
+    .shop-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .shop-card {
+      background:#fff; border-radius:14px; padding:14px 10px 12px;
+      text-align:center; border:1.5px solid #EDD9A0;
+      position:relative;
+    }
+    .shop-card.owned    { border-color:#A8D880; }
+    .shop-card.equipped { border-color:#70B840; background:#F4FFEC; }
+    .item-preview { margin-bottom:8px; }
+    .item-name  { font-size:13px; font-weight:500; color:#1a1a1a; margin-bottom:4px; }
+    .item-desc  { font-size:11px; color:#999; margin-bottom:8px; line-height:1.4; }
+    .item-price { font-size:12px; color:#B87010; font-weight:600; margin-bottom:8px; }
+    .item-btn {
+      width:100%; border:none; border-radius:8px; padding:8px 0;
+      font-size:12px; font-family:inherit; cursor:pointer;
+      font-weight:500; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+    }
+    .item-btn.buy     { background:#F0C030; color:#7A4A00; }
+    .item-btn.buy:active { background:#D4A010; }
+    .item-btn.equip   { background:#7DC26E; color:white; }
+    .item-btn.equip:active { background:#5A9E50; }
+    .item-btn.unequip { background:#f2ede6; color:#888; }
+    .item-btn.unequip:active { background:#e0dbd4; }
+    .item-btn.locked  { background:#f2ede6; color:#bbb; cursor:not-allowed; }
+    .equipped-badge {
+      position:absolute; top:8px; right:8px;
+      background:#70B840; color:white; font-size:10px;
+      border-radius:10px; padding:2px 6px;
+    }
+    .shop-notice { font-size:11px; color:#bbb; text-align:center; margin-top:14px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 이름 -->
+  <div class="name-area" id="name-area">
+    <div class="name-display" onclick="startEditName()">
+      🐹 <span id="name-text">누니</span>의 아늑한 집
+      <span class="edit-hint">✏️</span>
+    </div>
+  </div>
+  <p class="subtitle">밥도 먹고 운동도 하고 푹 자요!</p>
+
+  <!-- 코인 바 -->
+  <div class="coin-bar">
+    <div class="coin-left">
+      <span class="coin-icon">💰</span>
+      <div>
+        <span class="coin-count" id="coin-display">0</span>
+        <span class="coin-label"> 코인</span>
+      </div>
+    </div>
+    <button class="shop-open-btn" onclick="openShop()">🛍️ 옷 상점</button>
+  </div>
+
+  <!-- 씬 -->
+  <div class="scene-wrapper" id="scene-wrapper">
+    <div class="scene" id="scene">
+      <svg width="360" height="240" viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="240" rx="14" fill="#FDF3E7"/>
+        <rect x="10" y="188" width="340" height="14" rx="4" fill="#D4A96A"/>
+        <rect x="10" y="196" width="340" height="6"  rx="2" fill="#BC8E4E"/>
+        <line x1="30"  y1="189" x2="30"  y2="202" stroke="#C8954A" stroke-width="1" opacity=".5"/>
+        <line x1="70"  y1="189" x2="70"  y2="202" stroke="#C8954A" stroke-width="1" opacity=".5"/>
+        <line x1="110" y1="189" x2="110" y2="202" stroke="#C8954A" stroke-width="1" opacity=".5"/>
+        <line x1="150" y1="189" x2="150" y2="202" stroke="#C8954A" stroke-width="1" opacity=".5"/>
+        <line x1="190" y1="189" x2="190" y2="202" stroke="#C8954A" stroke-width="1" opacity=".5"/>
+        <line x1="230" y1="189" x2="230" y2="202" stroke="#C8954A" stroke-width="1" opacity=".5"/>
+        <line x1="270" y1="189" x2="270" y2="202" stroke="#C8954A" stroke-width="1" opacity=".5"/>
+        <line x1="310" y1="189" x2="310" y2="202" stroke="#C8954A" stroke-width="1" opacity=".5"/>
+        <rect x="24"  y="202" width="10" height="32" rx="4" fill="#BC8E4E"/>
+        <rect x="326" y="202" width="10" height="32" rx="4" fill="#BC8E4E"/>
+        <rect x="10" y="168" width="340" height="22" fill="#EDD9A8" opacity=".35"/>
+        <ellipse cx="50"  cy="184" rx="18" ry="4"   fill="#D4B070" opacity=".45"/>
+        <ellipse cx="110" cy="186" rx="14" ry="3.5" fill="#C8A050" opacity=".4"/>
+        <ellipse cx="250" cy="185" rx="16" ry="3.5" fill="#C8A050" opacity=".4"/>
+        <ellipse cx="320" cy="184" rx="14" ry="4"   fill="#D4B070" opacity=".45"/>
+        <rect x="18" y="108" width="98" height="80" rx="4" fill="#E8C888" stroke="#C49040" stroke-width="1.5"/>
+        <line x1="18" y1="130" x2="116" y2="130" stroke="#C49040" stroke-width=".8" opacity=".6"/>
+        <line x1="18" y1="150" x2="116" y2="150" stroke="#C49040" stroke-width=".8" opacity=".6"/>
+        <line x1="18" y1="170" x2="116" y2="170" stroke="#C49040" stroke-width=".8" opacity=".6"/>
+        <polygon points="10,110 67,62 124,110" fill="#D07848" stroke="#A85028" stroke-width="1.5"/>
+        <line x1="10"  y1="110" x2="124" y2="110" stroke="#A85028" stroke-width="1.2"/>
+        <line x1="20"  y1="98"  x2="114" y2="98"  stroke="#B86038" stroke-width=".8" opacity=".5"/>
+        <line x1="28"  y1="86"  x2="106" y2="86"  stroke="#B86038" stroke-width=".8" opacity=".5"/>
+        <rect x="86" y="70" width="16" height="26" rx="2" fill="#C06840" stroke="#A04820" stroke-width="1"/>
+        <circle cx="67" cy="152" r="22" fill="#F5E0B0" stroke="#C49040" stroke-width="2"/>
+        <circle cx="67" cy="152" r="18" fill="#FFF5DC" stroke="#D4A848" stroke-width="1"/>
+        <rect id="window-light" x="26" y="118" width="22" height="18" rx="3" fill="#B8D8F0" stroke="#8AACC8" stroke-width="1" style="transition:fill 1s ease;"/>
+        <line x1="37" y1="118" x2="37" y2="136" stroke="#8AACC8" stroke-width=".8"/>
+        <line x1="26" y1="127" x2="48" y2="127" stroke="#8AACC8" stroke-width=".8"/>
+        <rect x="18" y="160" width="16" height="12" rx="3" fill="#E07050" stroke="#C05030" stroke-width="1"/>
+        <path d="M18 163 Q26 158 34 163" fill="#F08060"/>
+        <line x1="122" y1="188" x2="122" y2="165" stroke="#6B9E3E" stroke-width="1.5"/>
+        <circle cx="122" cy="163" r="5"   fill="#FFB0C8"/>
+        <circle cx="117" cy="167" r="3.5" fill="#FFC8D8" opacity=".8"/>
+        <circle cx="127" cy="167" r="3.5" fill="#FFC8D8" opacity=".8"/>
+        <line x1="132" y1="188" x2="132" y2="170" stroke="#6B9E3E" stroke-width="1.5"/>
+        <circle cx="132" cy="168" r="4"   fill="#FFCC50"/>
+        <circle cx="127" cy="172" r="3"   fill="#FFD870" opacity=".8"/>
+        <circle cx="137" cy="172" r="3"   fill="#FFD870" opacity=".8"/>
+        <rect x="240" y="188" width="60" height="8" rx="4" fill="#D4A050"/>
+        <rect x="252" y="150" width="6"  height="40" rx="3" fill="#C49040"/>
+        <rect x="286" y="150" width="6"  height="40" rx="3" fill="#C49040"/>
+        <g id="wheel-g">
+          <circle cx="294" cy="118" r="56" fill="none" stroke="#D4944A" stroke-width="6"/>
+          <circle cx="294" cy="118" r="52" fill="#FFF0DC" stroke="#E8B060" stroke-width="1.5"/>
+          <line x1="294" y1="66"  x2="294" y2="170" stroke="#D4944A" stroke-width="3"   stroke-linecap="round"/>
+          <line x1="242" y1="118" x2="346" y2="118" stroke="#D4944A" stroke-width="3"   stroke-linecap="round"/>
+          <line x1="257" y1="81"  x2="331" y2="155" stroke="#D4944A" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+          <line x1="331" y1="81"  x2="257" y2="155" stroke="#D4944A" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+          <circle cx="294" cy="118" r="28" fill="none" stroke="#D4944A" stroke-width="2"/>
+          <circle cx="294" cy="118" r="14" fill="none" stroke="#E8B060" stroke-width="1.5"/>
+          <circle cx="294" cy="118" r="46" fill="none" stroke="#E8C880" stroke-width="2" stroke-dasharray="6 5"/>
+        </g>
+        <circle cx="294" cy="118" r="7" fill="#C49040"/>
+        <circle cx="294" cy="118" r="4" fill="#A87030"/>
+        <text x="294" y="212" text-anchor="middle" font-size="10" fill="#9A7020" font-family="sans-serif">쳇바퀴</text>
+        <ellipse cx="180" cy="192" rx="38" ry="9" fill="#C49040" opacity=".22"/>
+      </svg>
+
+      <div id="dark-overlay"></div>
+      <svg id="sleep-deco" width="360" height="240" viewBox="0 0 360 240">
+        <path d="M310 38 Q290 58 310 78 Q278 72 278 58 Q278 44 310 38Z" fill="#FFE87A" opacity=".92"/>
+        <circle cx="200" cy="30" r="2.2" fill="white" opacity=".8"  style="animation:twinkle 2.1s ease-in-out infinite;"/>
+        <circle cx="240" cy="20" r="1.6" fill="white" opacity=".7"  style="animation:twinkle 1.7s ease-in-out infinite .4s;"/>
+        <circle cx="260" cy="46" r="1.4" fill="white" opacity=".65" style="animation:twinkle 2.4s ease-in-out infinite .8s;"/>
+        <circle cx="175" cy="18" r="1.8" fill="white" opacity=".75" style="animation:twinkle 1.9s ease-in-out infinite .2s;"/>
+        <circle cx="220" cy="55" r="1.2" fill="white" opacity=".6"  style="animation:twinkle 2.6s ease-in-out infinite 1s;"/>
+        <circle cx="340" cy="52" r="1.5" fill="white" opacity=".7"  style="animation:twinkle 2s ease-in-out infinite .6s;"/>
+        <circle cx="148" cy="40" r="1.3" fill="white" opacity=".6"  style="animation:twinkle 2.3s ease-in-out infinite .3s;"/>
+      </svg>
+
+      <div id="levelup-popup"><div class="lv-title">레벨 업! 🎉</div><div class="lv-name" id="lv-popup-name"></div></div>
+
+      <!-- 누니 (옷 레이어 포함) -->
+      <svg class="hamsv idle-anim" id="hamster" style="bottom:44px;left:148px;" width="68" height="56" viewBox="0 0 68 56" overflow="visible">
+        <!-- 몸 -->
+        <ellipse cx="34" cy="37" rx="24" ry="18" fill="#F8F4EE" stroke="#DDD8CE" stroke-width="1"/>
+        <ellipse cx="34" cy="40" rx="15" ry="12" fill="#FFFCF8"/>
+        <!-- 머리 -->
+        <ellipse cx="34" cy="21" rx="20" ry="18" fill="#F8F4EE" stroke="#DDD8CE" stroke-width="1"/>
+        <!-- 귀 -->
+        <circle cx="16" cy="9" r="9"   fill="#F8F4EE" stroke="#DDD8CE" stroke-width="1"/>
+        <circle cx="16" cy="9" r="5.5" fill="#F9D0D0"/>
+        <circle cx="52" cy="9" r="9"   fill="#F8F4EE" stroke="#DDD8CE" stroke-width="1"/>
+        <circle cx="52" cy="9" r="5.5" fill="#F9D0D0"/>
+        <!-- 눈 열림 -->
+        <g id="eyes-open">
+          <circle cx="26" cy="19" r="5" fill="#1A1008"/>
+          <circle cx="42" cy="19" r="5" fill="#1A1008"/>
+          <circle cx="27.5" cy="17.5" r="1.8" fill="white"/>
+          <circle cx="43.5" cy="17.5" r="1.8" fill="white"/>
+          <circle cx="29" cy="21" r=".8" fill="white" opacity=".7"/>
+          <circle cx="45" cy="21" r=".8" fill="white" opacity=".7"/>
+        </g>
+        <!-- 눈 감음 -->
+        <g id="eyes-closed" style="opacity:0;">
+          <path d="M21 19 Q26 14 31 19" fill="none" stroke="#1A1008" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M37 19 Q42 14 47 19" fill="none" stroke="#1A1008" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <ellipse cx="34" cy="27" rx="2.5" ry="2"   fill="#F0A0A8"/>
+        <ellipse cx="21" cy="26" rx="4.5" ry="2.8" fill="#FCC0C0" opacity=".45"/>
+        <ellipse cx="47" cy="26" rx="4.5" ry="2.8" fill="#FCC0C0" opacity=".45"/>
+        <ellipse id="ck-l" cx="14" cy="27" rx="8" ry="6.5" fill="#EDE8DE" opacity="0"/>
+        <ellipse id="ck-r" cx="54" cy="27" rx="8" ry="6.5" fill="#EDE8DE" opacity="0"/>
+        <path id="hm" d="M30 30 Q34 33 38 30" fill="none" stroke="#D0B0A0" stroke-width="1.3" stroke-linecap="round"/>
+        <ellipse cx="12" cy="42" rx="8" ry="5.5" fill="#F8F4EE" stroke="#DDD8CE" stroke-width=".8" transform="rotate(-22 12 42)"/>
+        <ellipse cx="56" cy="42" rx="8" ry="5.5" fill="#F8F4EE" stroke="#DDD8CE" stroke-width=".8" transform="rotate(22 56 42)"/>
+        <path d="M54 48 Q66 54 62 48" fill="none" stroke="#DDD8CE" stroke-width="2.5" stroke-linecap="round"/>
+
+        <!-- ── 옷 레이어 (기본 hidden) ── -->
+        <!-- 분홍 리본 🎀 모양 (왼쪽 귀 위, 사선) -->
+        <g id="outfit-ribbon" style="display:none" transform="rotate(-35, 18, 10)">
+          <!-- 왼쪽 루프 -->
+          <path d="M5 10 C3 4, 14 2, 17 10 C14 13, 3 16, 5 10Z" fill="#FF88BB" stroke="#CC4488" stroke-width="0.8"/>
+          <!-- 오른쪽 루프 -->
+          <path d="M29 10 C31 4, 20 2, 17 10 C20 13, 31 16, 29 10Z" fill="#FF88BB" stroke="#CC4488" stroke-width="0.8"/>
+          <!-- 왼쪽 루프 안쪽 음영 -->
+          <path d="M8 10 C7 6, 13 4, 16 10 C13 13, 7 14, 8 10Z" fill="#FF66AA" opacity=".4"/>
+          <!-- 오른쪽 루프 안쪽 음영 -->
+          <path d="M26 10 C27 6, 21 4, 18 10 C21 13, 27 14, 26 10Z" fill="#FF66AA" opacity=".4"/>
+          <!-- 리본 꼬리 왼쪽 -->
+          <path d="M15 12 L10 20 L14 19 L17 12Z" fill="#FF88BB" stroke="#CC4488" stroke-width="0.6"/>
+          <!-- 리본 꼬리 오른쪽 -->
+          <path d="M19 12 L24 20 L20 19 L17 12Z" fill="#FF88BB" stroke="#CC4488" stroke-width="0.6"/>
+          <!-- 중앙 매듭 -->
+          <ellipse cx="17" cy="10" rx="3.2" ry="2.8" fill="#FF33AA" stroke="#BB0088" stroke-width="0.7"/>
+          <!-- 광택 -->
+          <ellipse cx="15.8" cy="8.8" rx="1.1" ry="0.7" fill="white" opacity=".5"/>
+        </g>
+        <!-- 빨간 동그란 안경 -->
+        <g id="outfit-hat" style="display:none">
+          <!-- 왼쪽 렌즈 -->
+          <circle cx="24" cy="20" r="7" fill="#FF333330" stroke="#DD1111" stroke-width="2"/>
+          <circle cx="24" cy="20" r="7" fill="#FF0000" opacity=".18"/>
+          <!-- 오른쪽 렌즈 -->
+          <circle cx="44" cy="20" r="7" fill="#FF333330" stroke="#DD1111" stroke-width="2"/>
+          <circle cx="44" cy="20" r="7" fill="#FF0000" opacity=".18"/>
+          <!-- 코 브릿지 -->
+          <line x1="31" y1="20" x2="37" y2="20" stroke="#DD1111" stroke-width="2" stroke-linecap="round"/>
+          <!-- 왼쪽 다리 -->
+          <line x1="17" y1="20" x2="12" y2="18" stroke="#DD1111" stroke-width="2" stroke-linecap="round"/>
+          <!-- 오른쪽 다리 -->
+          <line x1="51" y1="20" x2="56" y2="18" stroke="#DD1111" stroke-width="2" stroke-linecap="round"/>
+          <!-- 렌즈 광택 -->
+          <circle cx="21" cy="17" r="1.8" fill="white" opacity=".35"/>
+          <circle cx="41" cy="17" r="1.8" fill="white" opacity=".35"/>
+        </g>
+        <!-- 선글라스 (동그란 렌즈) -->
+        <g id="outfit-sunglasses" style="display:none">
+          <circle cx="26" cy="19" r="6" fill="#111"/>
+          <circle cx="42" cy="19" r="6" fill="#111"/>
+          <!-- 콧대 -->
+          <line x1="32" y1="19" x2="36" y2="19" stroke="#555" stroke-width="1" stroke-linecap="round"/>
+          <!-- 양쪽 다리 -->
+          <line x1="20" y1="19" x2="9"  y2="17" stroke="#555" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="48" y1="19" x2="59" y2="17" stroke="#555" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+        <!-- 요술봉 (오른손에 쥠, viewBox 0 0 68 56 안에 배치) -->
+        <g id="outfit-bowtie" style="display:none">
+          <!-- 봉 손잡이 -->
+          <line x1="52" y1="46" x2="60" y2="22" stroke="#C060E0" stroke-width="2.8" stroke-linecap="round"/>
+          <line x1="52" y1="46" x2="60" y2="22" stroke="#E090FF" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>
+          <!-- 별 머리 (중심 60,14) -->
+          <polygon points="60,7 62,12 67,12 63,15 65,20 60,17 55,20 57,15 53,12 58,12" fill="#FFD700" stroke="#E0A000" stroke-width="0.6"/>
+          <!-- 반짝이 -->
+          <circle cx="51" cy="11" r="1.5" fill="#FFE060" opacity=".85"/>
+          <circle cx="65" cy="8"  r="1.2" fill="#FFE060" opacity=".7"/>
+          <circle cx="66" cy="22" r="1"   fill="#FFE060" opacity=".6"/>
+        </g>
+        <!-- 황금 왕관 -->
+        <g id="outfit-crown" style="display:none">
+          <path d="M14 9 L19 1 L27 7 L34 -1 L41 7 L49 1 L54 9 Z" fill="#FFD700" stroke="#CC9900" stroke-width="0.8"/>
+          <rect x="14" y="8" width="40" height="4.5" rx="1.5" fill="#FFD700" stroke="#CC9900" stroke-width="0.6"/>
+          <!-- 왼쪽 뾰족 끝 - 빨간 다이아 -->
+          <polygon points="19,1 21,4 19,7 17,4" fill="#FF2222" stroke="#CC0000" stroke-width="0.5"/>
+          <!-- 가운데 뾰족 끝 - 노란 다이아 -->
+          <polygon points="34,-1 36.5,3 34,7 31.5,3" fill="#FFE000" stroke="#CCB000" stroke-width="0.5"/>
+          <!-- 오른쪽 뾰족 끝 - 초록 다이아 -->
+          <polygon points="49,1 51,4 49,7 47,4" fill="#22CC22" stroke="#009900" stroke-width="0.5"/>
+        </g>
+      </svg>
+
+      <!-- 밥그릇 -->
+      <svg id="bowl-svg" style="position:absolute;bottom:32px;left:142px;pointer-events:none;transition:opacity .4s;" width="80" height="36" viewBox="0 0 80 36">
+        <path d="M4 4 Q4 28 40 28 Q76 28 76 4 Z" fill="#E8C060" stroke="#C09020" stroke-width="1.5"/>
+        <path d="M10 4 Q10 22 40 22 Q70 22 70 4 Z" fill="#F5D878"/>
+        <circle cx="28" cy="12" r="4.5" fill="#A07040"/>
+        <circle cx="40" cy="9"  r="4"   fill="#8A5E2E"/>
+        <circle cx="52" cy="12" r="4.5" fill="#A07040"/>
+        <circle cx="34" cy="17" r="3.5" fill="#8A5E2E"/>
+        <circle cx="46" cy="16" r="3.5" fill="#A07040"/>
+        <path d="M6 4 Q40 -2 74 4" fill="none" stroke="#F0D860" stroke-width="2" stroke-linecap="round"/>
+        <text x="40" y="35" text-anchor="middle" font-size="10" fill="#9A7020" font-family="sans-serif">밥그릇</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 스탯 -->
+  <div class="stats">
+    <div class="sc"><div class="sl">배고픔</div><div class="sv" id="hv">50%</div></div>
+    <div class="sc"><div class="sl">행복도</div><div class="sv" id="hpy">😊</div></div>
+    <div class="sc"><div class="sl">먹은 횟수</div><div class="sv" id="fc">0</div></div>
+  </div>
+
+  <!-- 성장 게이지 -->
+  <div class="growth-bar-wrap">
+    <div class="growth-top">
+      <span class="lv-badge" id="lv-badge">Lv.1 아기 🐣</span>
+      <span class="growth-pct" id="gp">0%</span>
+    </div>
+    <div class="growth-bb"><div class="growth-bf" id="gb" style="width:0%;"></div></div>
+  </div>
+
+  <!-- 배고픔 게이지 -->
+  <div class="bar-wrap">
+    <div class="bl"><span>배고픔 게이지</span><span id="bp">50%</span></div>
+    <div class="bb"><div class="bf" id="hb" style="width:50%;background:#F4A030;"></div></div>
+  </div>
+  <!-- 운동 게이지 -->
+  <div class="bar-wrap">
+    <div class="bl"><span>운동 게이지</span><span id="ep">0%</span></div>
+    <div class="bb"><div class="bf" id="eb" style="width:0%;background:#7DC26E;"></div></div>
+  </div>
+  <!-- 피곤 게이지 -->
+  <div class="bar-wrap">
+    <div class="bl"><span>피곤 게이지</span><span id="fp-label" style="transition:color .5s;">0% — 개운함</span></div>
+    <div class="bb"><div class="bf" id="fb" style="width:0%;"></div></div>
+  </div>
+
+  <div class="btns">
+    <button class="fbtn" id="btn-sun" onclick="feed('해바라기씨',12,'🌻')">🌻 해바라기씨</button>
+    <button class="fbtn" id="btn-car" onclick="feed('당근',15,'🥕')">🥕 당근</button>
+    <button class="fbtn" id="btn-wat" onclick="feed('물',8,'💧')">💧 물</button>
+  </div>
+  <div class="btns">
+    <button class="fbtn run-btn"   id="run-btn"   onclick="toggleRun()">🏃 쳇바퀴 타기</button>
+    <button class="fbtn sleep-btn" id="sleep-btn" onclick="toggleSleep()">😴 잠자기</button>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<!-- ── 상점 모달 ── -->
+<div id="shop-overlay" onclick="handleOverlayClick(event)">
+  <div id="shop-panel">
+    <div class="shop-header">
+      <span class="shop-title">🛍️ 옷 상점</span>
+      <span class="shop-coin-badge">💰 <span id="shop-coin-display">0</span></span>
+      <button class="shop-close" onclick="closeShop()">✕</button>
+    </div>
+    <div class="shop-grid" id="shop-grid"></div>
+    <p class="shop-notice">밥주기 💰+2 · 운동완료 💰+5 · 기상 💰+3 · 레벨업 💰+20</p>
+  </div>
+</div>
+
+<script>
+/* ── 씬 스케일 ── */
+function scaleScene(){
+  const s=document.getElementById('scene'),w=document.getElementById('scene-wrapper'),a=Math.min(w.clientWidth,420),sc=Math.min(1,a/360);
+  s.style.transform='scale('+sc+')'; w.style.height=Math.round(240*sc)+'px';
+}
+window.addEventListener('resize',scaleScene); window.addEventListener('load',scaleScene);
+
+/* ── 레벨 시스템 ── */
+const LV_MAX=5;
+const LV_NAMES=['','아기','꼬마','청소년','어른','마스터'];
+const LV_EMOJIS=['','🐣','🌱','⭐','🌟','👑'];
+const LV_CUM=[0,60,160,300,480,999999];
+const LV_SIZES=[null,
+  {w:68,h:56,bL:148,wL:234,hL:26},
+  {w:82,h:68,bL:141,wL:227,hL:22},
+  {w:96,h:80,bL:134,wL:220,hL:18},
+  {w:112,h:93,bL:126,wL:212,hL:13},
+  {w:130,h:108,bL:117,wL:203,hL:7}
+];
+
+/* ── 상점 아이템 데이터 ── */
+const SHOP_ITEMS = [
+  { id:'ribbon',     name:'분홍 리본',   emoji:'🎀', price:20,  desc:'오른쪽 귀에 달린\n귀여운 분홍 리본' },
+  { id:'hat',        name:'빨간 안경',   emoji:'🕶️', price:25,  desc:'동그란 빨간 안경\n개성 넘치는 스타일!' },
+  { id:'sunglasses', name:'선글라스',    emoji:'🕶️', price:30,  desc:'쿨한 검정\n선글라스' },
+  { id:'bowtie',     name:'요술봉',      emoji:'✨', price:35,  desc:'반짝이는 별이 달린\n요술봉!' },
+  { id:'crown',      name:'황금 왕관',   emoji:'👑', price:40,  desc:'마스터의 상징\n황금 왕관' },
+];
+
+/* ── 게임 상태 ── */
+let hamName='누니', hunger=50, exercise=0, fatigue=0, feedCount=0;
+let growth=0, level=1, curPos='bowl';
+let coins=0, ownedItems=[], equippedItem=null;
+let munching=false, running=false, sleeping=false;
+let runInterval=null, sleepInterval=null, zzzInterval=null;
+let exerciseAccum=0; // 운동 누적 (코인용)
+
+const foodMsgs={
+  해바라기씨:["해바라기씨다! 냠냠!","껍데기 까먹는 거 좋아!","볼주머니에 쏙쏙~"],
+  당근:["당근이야! 내 최애!","아삭아삭 맛있어~","볼이 빵빵해졌어!"],
+  물:["꿀꺽꿀꺽~ 시원해!","목이 많이 말랐어!","물 최고야 😊"],
+  run:["달려라 달려!","쳇바퀴 너무 재밌어!","더 빠르게!","헉헉... 힘들어!","배가 꺼지는 기분!"],
+  sleep:["쿨쿨...","z z z...","흠냥냥...","꿈나라~","냠냠... 꿈에서 당근"],
+};
+const nm=()=>hamName;
+const $=id=>document.getElementById(id);
+const setMsg=t=>$('msg').textContent=t;
+
+/* ── 코인 ── */
+function earnCoins(n, label) {
+  coins += n;
+  $('coin-display').textContent = coins;
+  $('shop-coin-display').textContent = coins;
+  // 코인 획득 팝업
+  const sc=$('scene'), el=document.createElement('div');
+  el.className='coin-pop';
+  el.textContent='💰 +'+n;
+  el.style.left=(120+Math.random()*120)+'px';
+  el.style.top=(30+Math.random()*40)+'px';
+  sc.appendChild(el); setTimeout(()=>el.remove(),1200);
+  saveGame();
+}
+
+/* ── 상점 ── */
+function openShop() {
+  $('shop-coin-display').textContent = coins;
+  renderShop();
+  $('shop-overlay').classList.add('open');
+}
+function closeShop() { $('shop-overlay').classList.remove('open'); }
+function handleOverlayClick(e) { if(e.target===e.currentTarget) closeShop(); }
+
+function renderShop() {
+  const grid = $('shop-grid');
+  grid.innerHTML = '';
+  SHOP_ITEMS.forEach(item => {
+    const owned    = ownedItems.includes(item.id);
+    const equipped = equippedItem === item.id;
+    const card = document.createElement('div');
+    card.className = 'shop-card' + (equipped ? ' equipped' : owned ? ' owned' : '');
+    const canBuy = !owned && coins >= item.price;
+
+    let btnClass, btnText, btnAction;
+    if (!owned) {
+      btnClass  = canBuy ? 'item-btn buy' : 'item-btn locked';
+      btnText   = '💰 '+item.price+'코인';
+      btnAction = canBuy ? `buyItem('${item.id}')` : '';
+    } else if (equipped) {
+      btnClass  = 'item-btn unequip';
+      btnText   = '✓ 장착됨 (해제)';
+      btnAction = `unequipItem()`;
+    } else {
+      btnClass  = 'item-btn equip';
+      btnText   = '장착하기';
+      btnAction = `equipItem('${item.id}')`;
+    }
+
+    card.innerHTML =
+      (equipped ? '<div class="equipped-badge">장착중</div>' : '') +
+      '<div class="item-preview" style="font-size:34px;line-height:1.2">'+item.emoji+'</div>' +
+      '<div class="item-name">'+item.name+'</div>' +
+      '<div class="item-desc">'+item.desc.replace('\n','<br>')+'</div>' +
+      '<button class="'+btnClass+'" '+(btnAction?'onclick="'+btnAction+'"':'')+'>'+btnText+'</button>';
+    grid.appendChild(card);
+  });
+}
+
+function buyItem(id) {
+  const item = SHOP_ITEMS.find(i=>i.id===id);
+  if (!item || coins < item.price || ownedItems.includes(id)) return;
+  coins -= item.price;
+  ownedItems.push(id);
+  $('coin-display').textContent = coins;
+  $('shop-coin-display').textContent = coins;
+  equipItem(id);
+  saveGame();
+}
+
+function equipItem(id) {
+  // 기존 장착 해제
+  if (equippedItem) { const el=$('outfit-'+equippedItem); if(el) el.style.display='none'; }
+  equippedItem = id;
+  const el = $('outfit-'+id);
+  if (el) el.style.display='';
+  renderShop();
+  saveGame();
+}
+
+function unequipItem() {
+  if (equippedItem) { const el=$('outfit-'+equippedItem); if(el) el.style.display='none'; }
+  equippedItem = null;
+  renderShop();
+  saveGame();
+}
+
+/* ── 저장 / 불러오기 ── */
+const SAVE_KEY='nuny_hamster_save';
+function saveGame() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify({
+    hamName, hunger, exercise, fatigue, feedCount,
+    growth, level, coins, ownedItems, equippedItem
+  }));
+}
+function loadGame() {
+  try {
+    const raw=localStorage.getItem(SAVE_KEY); if(!raw) return false;
+    const d=JSON.parse(raw);
+    hamName=d.hamName??'누니'; hunger=d.hunger??50; exercise=d.exercise??0;
+    fatigue=d.fatigue??0; feedCount=d.feedCount??0; growth=d.growth??0;
+    level=d.level??1; coins=d.coins??0; ownedItems=d.ownedItems??[]; equippedItem=d.equippedItem??null;
+    return true;
+  } catch(e){return false;}
+}
+function applyLoadedState() {
+  // 이름
+  $('name-area').innerHTML='<div class="name-display" onclick="startEditName()">🐹 <span id="name-text">'+hamName+'</span>의 아늑한 집 <span class="edit-hint">✏️</span></div>';
+  // 코인
+  $('coin-display').textContent=coins;
+  $('shop-coin-display').textContent=coins;
+  // 햄스터 크기
+  applyHamsterSize();
+  // 장착 아이템
+  if (equippedItem) { const el=$('outfit-'+equippedItem); if(el) el.style.display=''; }
+}
+setInterval(saveGame, 30000);
+
+/* ── 이름 ── */
+function startEditName() {
+  $('name-area').innerHTML='<div style="width:100%"><div class="name-input-row"><input id="name-input" type="text" maxlength="8" placeholder="이름 입력 (한글·영어, 8자)" value="'+hamName+'" onkeydown="if(event.key===\'Enter\')confirmName()" oninput="this.value=this.value.replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]/g,\'\')"/><button class="name-confirm-btn" onclick="confirmName()">확인</button></div><div class="name-err" id="name-err"></div></div>';
+  const inp=$('name-input'); inp.focus(); inp.select();
+}
+function confirmName() {
+  const inp=$('name-input'); if(!inp) return;
+  const val=inp.value.trim().replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]/g,'');
+  if(!val){$('name-err').textContent='이름을 입력해주세요!'; return;}
+  hamName=val;
+  $('name-area').innerHTML='<div class="name-display" onclick="startEditName()">🐹 <span id="name-text">'+hamName+'</span>의 아늑한 집 <span class="edit-hint">✏️</span></div>';
+  setMsg(nm()+'의 이름이 바뀌었어요!'); saveGame();
+}
+
+/* ── UI ── */
+function emo(h){return h<=0?'😵':h<20?'😊':h<50?'🙂':h<75?'😐':'😫';}
+function hbc(h){return h<25?'#6DB16B':h<60?'#F4A030':'#E04B4A';}
+function fatColor(p){const a=[135,206,235],b=[43,75,160],c=[212,32,144];let r,g,bl,t;if(p<=50){t=p/50;r=a[0]+(b[0]-a[0])*t;g=a[1]+(b[1]-a[1])*t;bl=a[2]+(b[2]-a[2])*t;}else{t=(p-50)/50;r=b[0]+(c[0]-b[0])*t;g=b[1]+(c[1]-b[1])*t;bl=b[2]+(c[2]-b[2])*t;}return 'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(bl)+')';}
+function fatLabel(p){return p<30?'개운함':p<60?'조금 피곤':p<90?'많이 피곤':'완전 피곤 😵';}
+function ui(){
+  const h=Math.round(hunger),e=Math.round(exercise),f=Math.round(fatigue);
+  $('hv').textContent=h+'%'; $('bp').textContent=h+'%'; $('hb').style.width=h+'%'; $('hb').style.background=hbc(h);
+  $('hpy').textContent=emo(h); $('fc').textContent=feedCount;
+  $('ep').textContent=e+'%'; $('eb').style.width=e+'%';
+  const fc=fatColor(f); $('fp-label').textContent=f+'% — '+fatLabel(f); $('fp-label').style.color=fc;
+  $('fb').style.width=f+'%'; $('fb').style.background=fc;
+}
+function setFoodBtns(d){['btn-sun','btn-car','btn-wat'].forEach(id=>$(id).disabled=d);}
+
+/* ── 성장 ── */
+function growthPct(){if(level>=LV_MAX)return 100;return Math.min(100,Math.round(((growth-LV_CUM[level-1])/(LV_CUM[level]-LV_CUM[level-1]))*100));}
+function addGrowth(pts){
+  if(level>=LV_MAX) return;
+  growth+=pts;
+  while(level<LV_MAX&&growth>=LV_CUM[level]){level++;showLevelUp();applyHamsterSize();}
+  updateGrowthUI();
+}
+function updateGrowthUI(){
+  const pct=growthPct();
+  $('gb').style.width=pct+'%';
+  $('gp').textContent=level>=LV_MAX?'MAX ✨':pct+'%';
+  $('lv-badge').textContent='Lv.'+level+' '+LV_NAMES[level]+' '+LV_EMOJIS[level];
+}
+function showLevelUp(){
+  const pop=$('levelup-popup');
+  $('lv-popup-name').textContent='Lv.'+level+' '+LV_NAMES[level]+' '+LV_EMOJIS[level]+'으로 성장!';
+  pop.classList.add('show');
+  earnCoins(20); // 레벨업 보너스
+  for(let i=0;i<6;i++) setTimeout(()=>sparkle(['🌟','✨','⭐'][i%3]),i*140);
+  setTimeout(()=>pop.classList.remove('show'),2600);
+}
+function applyHamsterSize(){
+  const sz=LV_SIZES[level],h=$('hamster');
+  h.setAttribute('width',sz.w); h.setAttribute('height',sz.h);
+  if(curPos==='bowl')  h.style.left=sz.bL+'px';
+  if(curPos==='wheel') h.style.left=sz.wL+'px';
+  if(curPos==='house') h.style.left=sz.hL+'px';
+}
+
+/* ── 이펙트 ── */
+function sparkle(e){const sc=$('scene'),el=document.createElement('div');el.className='sparkle';el.textContent=e;el.style.left=(100+Math.random()*160)+'px';el.style.top=(60+Math.random()*80)+'px';sc.appendChild(el);setTimeout(()=>el.remove(),1100);}
+function spawnZzz(){const sc=$('scene'),el=document.createElement('div');el.className='zzz';el.style.fontSize=['11px','13px','16px'][Math.floor(Math.random()*3)];el.textContent='z';el.style.left=(34+Math.random()*24)+'px';el.style.top=(50+Math.random()*28)+'px';sc.appendChild(el);setTimeout(()=>el.remove(),2200);}
+
+/* ── 이동 ── */
+function moveHamster(pos){
+  const h=$('hamster'),sz=LV_SIZES[level]; curPos=pos;
+  h.classList.remove('idle-anim','munching','happy','running','sleeping');
+  if(pos==='bowl') {h.style.left=sz.bL+'px';h.style.bottom='44px';setTimeout(()=>{if(!sleeping&&!running)h.classList.add('idle-anim');},580);}
+  if(pos==='wheel'){h.style.left=sz.wL+'px';h.style.bottom='44px';setTimeout(()=>{if(running)h.classList.add('running');},580);}
+  if(pos==='house'){h.style.left=sz.hL+'px';h.style.bottom='50px';setTimeout(()=>{if(sleeping)h.classList.add('sleeping');},580);}
+}
+
+/* ── 잠자기 ── */
+function toggleSleep(){if(munching||running)return; sleeping?wakeUp():startSleep();}
+function startSleep(){
+  sleeping=true; setFoodBtns(true); $('run-btn').disabled=true;
+  const sb=$('sleep-btn'); sb.textContent='🌅 일어나기'; sb.classList.add('active');
+  $('bowl-svg').style.opacity='0'; moveHamster('house');
+  setTimeout(()=>{$('eyes-open').style.opacity='0';$('eyes-closed').style.opacity='1';},550);
+  setTimeout(()=>{$('dark-overlay').classList.add('on');$('sleep-deco').classList.add('on');$('window-light').setAttribute('fill','#5A6070');},400);
+  setMsg(nm()+': "쿨쿨..."'); zzzInterval=setInterval(spawnZzz,1700);
+  let mi=0;
+  sleepInterval=setInterval(()=>{
+    fatigue=Math.max(0,fatigue-7); hunger=Math.min(100,hunger+0.4); exercise=Math.max(0,exercise-1.5);
+    addGrowth(0.6); ui(); mi=(mi+1)%foodMsgs.sleep.length;
+    setMsg(fatigue<=0?nm()+': "잘 잤다! 근데 아직 안 일어날래~"':nm()+': "'+foodMsgs.sleep[mi]+'"');
+  },900);
+}
+function wakeUp(){
+  sleeping=false;
+  if(sleepInterval){clearInterval(sleepInterval);sleepInterval=null;}
+  if(zzzInterval){clearInterval(zzzInterval);zzzInterval=null;}
+  $('dark-overlay').classList.remove('on'); $('sleep-deco').classList.remove('on');
+  $('window-light').setAttribute('fill','#B8D8F0');
+  const sb=$('sleep-btn'); sb.textContent='😴 잠자기'; sb.classList.remove('active');
+  setFoodBtns(false); $('run-btn').disabled=false;
+  $('bowl-svg').style.opacity='1'; $('eyes-open').style.opacity='1'; $('eyes-closed').style.opacity='0';
+  moveHamster('bowl');
+  earnCoins(3); // 기상 보너스
+  setTimeout(()=>{if(!sleeping&&!running)setMsg(nm()+': "개운해~ 이제 뭐 먹을까!"');},650);
+}
+
+/* ── 쳇바퀴 ── */
+function toggleRun(){if(munching||sleeping)return; running?stopRunning():startRunning();}
+function startRunning(){
+  running=true; setFoodBtns(true); $('sleep-btn').disabled=true; exerciseAccum=0;
+  const rb=$('run-btn'); rb.textContent='🛑 그만 타기'; rb.classList.add('active');
+  moveHamster('wheel'); $('wheel-g').classList.add('spinning'); setMsg(nm()+': "달려라 달려!"');
+  let mi=0;
+  runInterval=setInterval(()=>{
+    exercise=Math.min(100,exercise+4); hunger=Math.min(100,hunger+1.2); fatigue=Math.min(100,fatigue+3);
+    exerciseAccum+=4; addGrowth(1.0); ui(); mi=(mi+1)%foodMsgs.run.length;
+    setMsg(nm()+': "'+foodMsgs.run[mi]+'"');
+    if(exercise>=100||fatigue>=100){stopRunning();setMsg(fatigue>=100?nm()+': "너무 힘들어... 자야겠어 😵"':nm()+': "다 뛰었다~ 밥이 땡겨!"');}
+  },800);
+}
+function stopRunning(){
+  running=false; if(runInterval){clearInterval(runInterval);runInterval=null;}
+  const rb=$('run-btn'); rb.textContent='🏃 쳇바퀴 타기'; rb.classList.remove('active');
+  $('wheel-g').classList.remove('spinning'); setFoodBtns(false); $('sleep-btn').disabled=false;
+  moveHamster('bowl');
+  // 운동량에 따라 코인 지급
+  const bonus=Math.floor(exerciseAccum/20);
+  if(bonus>0) earnCoins(bonus);
+  if(exercise>=100){exercise=0;ui();}
+  saveGame();
+}
+
+/* ── 밥 ── */
+function feed(food,amt,em){
+  if(munching||running||sleeping) return;
+  munching=true; hunger=Math.max(0,hunger-amt); feedCount++; addGrowth(3);
+  const h=$('hamster'),cl=$('ck-l'),cr=$('ck-r'),mo=$('hm');
+  h.classList.remove('idle-anim'); h.classList.add('munching');
+  cl.style.opacity='0.75'; cr.style.opacity='0.75'; mo.setAttribute('d','M30 30 Q34 34 38 30');
+  for(let i=0;i<3;i++) setTimeout(()=>sparkle(em),i*200);
+  setMsg(nm()+': "'+foodMsgs[food][Math.floor(Math.random()*foodMsgs[food].length)]+'"');
+  earnCoins(2); // 밥주기 코인
+  setTimeout(()=>{
+    h.classList.remove('munching'); h.classList.add('idle-anim');
+    if(hunger<25){h.classList.add('happy');setTimeout(()=>h.classList.remove('happy'),900);}
+    cl.style.opacity=hunger<20?'0.55':'0'; cr.style.opacity=hunger<20?'0.55':'0';
+    mo.setAttribute('d','M30 30 Q34 33 38 30'); ui(); munching=false;
+  },1100);
+}
+
+/* ── 자동 틱 ── */
+setInterval(()=>{
+  if(!sleeping&&!munching&&hunger<100) hunger=Math.min(100,hunger+0.5);
+  if(!running&&!sleeping&&fatigue<100) fatigue=Math.min(100,fatigue+0.5);
+  if(!running&&exercise>0) exercise=Math.max(0,exercise-0.8);
+  ui();
+  if(!sleeping&&fatigue>=95) setMsg(nm()+': "너무 졸려... 재워줘! 😵"');
+  else if(!sleeping&&hunger>85&&feedCount>0) setMsg(nm()+'가 배고파하고 있어요!');
+},3000);
+
+/* ── 초기화 ── */
+const loaded=loadGame();
+if(loaded){ applyLoadedState(); setMsg(nm()+'가 돌아왔어요! 반가워~ 🐹'); }
+else { setMsg(nm()+'가 당신을 기다리고 있어요!'); }
+updateGrowthUI(); ui();
+</script>
+</body>
+</html>
